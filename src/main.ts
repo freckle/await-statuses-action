@@ -5,6 +5,7 @@ import {getInputs} from './inputs.js'
 import type {Statuses} from './status.js'
 import {checkRunsToStatuses} from './status.js'
 import {listCheckRunsForRef} from './check-run.js'
+import {withRetry} from './retry.js'
 
 async function run() {
   try {
@@ -26,7 +27,16 @@ async function run() {
     const client = github.getOctokit(githubToken)
 
     for (let i = 1; ; i++) {
-      const checkRuns = await listCheckRunsForRef(client, statusRef)
+      const checkRuns = await withRetry(() => listCheckRunsForRef(client, statusRef), {
+        attempts: 4,
+        baseDelayMs: 1000,
+        onRetry: (error, attempt, delayMs) => {
+          const message = error instanceof Error ? error.message : String(error)
+          core.warning(
+            `Transient error listing check runs (attempt ${attempt}): ${message}. Retrying in ${delayMs}ms`
+          )
+        }
+      })
       const statuses = checkRunsToStatuses(checkRuns, statusNames)
 
       if (requirementsMet(statuses)) {
