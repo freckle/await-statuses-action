@@ -55,6 +55,12 @@ class StatusMap {
       return this
     }
 
+    if (conclusion === 'cancelled' && this.seen[name]) {
+      // Never let a cancelled clobber something else
+      // See https://github.com/freckle/await-statuses-action/issues/544
+      return this
+    }
+
     if (conclusion === null) {
       return this.set(name, 'pending')
     }
@@ -88,6 +94,7 @@ class StatusMap {
 
   private set(name: string, status: Status): StatusMap {
     this.seen[name] = status
+
     return this
   }
 }

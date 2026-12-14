@@ -26,3 +26,47 @@ test('With optional statuses', async () => {
   expect(statuses.pending).toEqual([])
   expect(statuses.failed).toEqual(['platform-frontend / platform-image'])
 })
+
+describe('Cancellation handling', () => {
+  test('success then cancel', async () => {
+    const checkRuns = [
+      {
+        name: 'image',
+        status: 'completed',
+        conclusion: 'success'
+      },
+      {
+        name: 'image',
+        status: 'completed',
+        conclusion: 'cancelled'
+      }
+    ]
+
+    const statuses = checkRunsToStatuses(checkRuns, ['image'])
+
+    expect(statuses.pending).toEqual([])
+    expect(statuses.succeeded).toEqual(['image'])
+    expect(statuses.failed).toEqual([])
+  })
+
+  test('cancel then success', async () => {
+    const checkRuns = [
+      {
+        name: 'image',
+        status: 'completed',
+        conclusion: 'cancelled'
+      },
+      {
+        name: 'image',
+        status: 'completed',
+        conclusion: 'success'
+      }
+    ]
+
+    const statuses = checkRunsToStatuses(checkRuns, ['image'])
+
+    expect(statuses.pending).toEqual([])
+    expect(statuses.succeeded).toEqual(['image'])
+    expect(statuses.failed).toEqual([])
+  })
+})
